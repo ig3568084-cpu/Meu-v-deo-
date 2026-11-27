@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101116">
+<meta name="description" content="Meu Vídeo — encontre e organize vídeos de fontes externas.">
+<link rel="manifest" href="manifest.json">
+<title>Meu Vídeo</title>
+<style>
+:root{--bg:#101116;--panel:#1a1c24;--panel2:#242733;--text:#f4f5f8;--muted:#a5a9b7;--accent:#ff3158;--line:#303341}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+header{position:sticky;top:0;z-index:5;background:rgba(16,17,22,.96);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:14px 16px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:900px;margin:auto}
+.brand{font-size:22px;font-weight:850;letter-spacing:-.8px}.brand span{color:var(--accent)}
+button{border:0;border-radius:12px;padding:11px 14px;background:var(--accent);color:white;font-weight:700;font-size:14px;cursor:pointer}
+button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+main{max-width:900px;margin:auto;padding:18px 16px 100px}
+.hero{padding:20px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(135deg,#242733,#171923);margin-bottom:18px}
+.hero h1{font-size:26px;margin:0 0 7px}.hero p{margin:0;color:var(--muted);line-height:1.45}
+.search{width:100%;padding:14px 16px;border-radius:14px;background:var(--panel);border:1px solid var(--line);color:var(--text);font-size:16px;outline:none;margin:2px 0 14px}
+.chips{display:flex;gap:8px;overflow:auto;padding:2px 0 14px;scrollbar-width:none}.chip{white-space:nowrap;background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:99px;padding:9px 13px;font-size:13px}.chip.active{background:#4a1d2a;color:#fff;border-color:#873047}
+.sectionhead{display:flex;justify-content:space-between;align-items:center;margin:10px 0 12px}.sectionhead h2{font-size:18px;margin:0}.count{font-size:12px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;min-width:0}
+.thumb{aspect-ratio:16/9;background:linear-gradient(135deg,#303545,#191b23);display:flex;align-items:center;justify-content:center;color:#fff;font-size:32px;position:relative}
+.thumb img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.cardbody{padding:11px}.cardtitle{font-weight:700;font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.meta{font-size:11px;color:var(--muted);margin-top:6px}
+.cardactions{display:flex;gap:7px;margin-top:10px}.cardactions button{padding:8px 10px;font-size:12px;flex:1}
+.empty{padding:30px 18px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:16px;line-height:1.5}
+.bottom{position:fixed;bottom:0;left:0;right:0;z-index:4;background:rgba(20,21,28,.97);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:12px}
+.bottom button{flex:1;max-width:260px}
+dialog{border:1px solid var(--line);border-radius:20px;background:var(--panel);color:var(--text);width:min(92vw,520px);padding:20px}
+dialog::backdrop{background:#000b}
+dialog h2{margin:0 0 14px}
+label{display:block;color:var(--muted);font-size:13px;margin:12px 0 6px}
+input,select{width:100%;padding:12px;border-radius:11px;border:1px solid var(--line);background:#11131a;color:var(--text);font-size:15px}
+.row{display:flex;gap:9px;margin-top:18px}.row button{flex:1}
+.player{width:100%;aspect-ratio:16/9;background:#000;border:0;border-radius:14px;margin:12px 0}
+.note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:12px}
+@media(min-width:650px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero h1{font-size:32px}}
+</style>
+</head>
+<body>
+<header><div class="top"><div class="brand">MEU <span>VÍDEO</span></div><button class="secondary" id="installBtn" hidden>Instalar</button></div></header>
+<main>
+  <section class="hero"><h1>Seus vídeos, do seu jeito.</h1><p>Adicione links de vídeos externos, organize por categoria e encontre tudo em um só lugar.</p></section>
+  <input class="search" id="search" placeholder="Pesquisar vídeos..." aria-label="Pesquisar vídeos">
+  <nav class="chips" id="chips"></nav>
+  <div class="sectionhead"><h2 id="sectionTitle">Explorar vídeos</h2><span class="count" id="count"></span></div>
+  <section class="grid" id="grid"></section>
+  <p class="note">O Meu Vídeo organiza links que você adiciona. A reprodução depende do site de origem e das permissões do conteúdo. Alguns links abrem no site original.</p>
+</main>
+<div class="bottom"><button id="addBtn">＋ Adicionar vídeo</button><button class="secondary" id="favoritesBtn">♡ Favoritos</button></div>
+<dialog id="addDialog">
+  <h2>Adicionar vídeo</h2>
+  <label for="title">Nome do vídeo</label><input id="title" placeholder="Ex.: Meu vídeo favorito">
+  <label for="url">Link do vídeo</label><input id="url" type="url" placeholder="Cole um link do YouTube ou MP4">
+  <label for="category">Categoria</label><select id="category"><option>Geral</option><option>Aprendizado</option><option>Entretenimento</option><option>Música</option><option>Esportes</option><option>Games</option></select>
+  <div class="row"><button class="secondary" id="cancelAdd">Cancelar</button><button id="saveVideo">Salvar vídeo</button></div>
+  <p class="note">Dica: links do YouTube e links diretos .mp4 são aceitos. Outros sites podem abrir externamente.</p>
+</dialog>
+<dialog id="watchDialog">
+  <h2 id="watchTitle">Assistir vídeo</h2><div id="playerHost"></div>
+  <div class="row"><button class="secondary" id="closeWatch">Fechar</button><button id="openOriginal">Abrir origem</button></div>
+</dialog>
+<script>
+const KEY='meu-video-items-v1';
+const starter=[{id:'demo1',title:'Vídeo de demonstração',url:'https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',category:'Geral',favorite:false}];
+let items=JSON.parse(localStorage.getItem(KEY)||'null')||starter;
+let active='Todos',favoritesOnly=false,currentUrl='';
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem(KEY,JSON.stringify(items))}
+function ytId(url){try{let u=new URL(url);if(u.hostname.includes('youtu.be'))return u.pathname.slice(1);if(u.hostname.includes('youtube.com'))return u.searchParams.get('v')||u.pathname.split('/').filter(Boolean).pop()}catch(e){}return null}
+function thumbFor(item){let id=ytId(item.url);return id?'https://img.youtube.com/vi/'+id+'/hqdefault.jpg':null}
+function categories(){return ['Todos',...new Set(items.map(x=>x.category||'Geral'))]}
+function render(){
+ const chips=$('chips');chips.innerHTML='';
+ categories().forEach(c=>{let b=document.createElement('button');b.className='chip'+(active===c?' active':'');b.textContent=c;b.onclick=()=>{active=c;favoritesOnly=false;render()};chips.appendChild(b)});
+ $('sectionTitle').textContent=favoritesOnly?'Seus favoritos':active==='Todos'?'Explorar vídeos':active;
+ let q=$('search').value.toLowerCase();
+ let filtered=items.filter(x=>(!favoritesOnly||x.favorite)&&(active==='Todos'||x.category===active)&&(`${x.title} ${x.category}`.toLowerCase().includes(q)));
+ $('count').textContent=filtered.length+' vídeos';
+ const grid=$('grid');grid.innerHTML='';
+ if(!filtered.length){grid.innerHTML='<div class="empty" style="grid-column:1/-1">Nenhum vídeo encontrado.<br>Toque em “Adicionar vídeo” para começar.</div>';return}
+ filtered.forEach(item=>{
+  let card=document.createElement('article');card.className='card';
+  let thumb=document.createElement('div');thumb.className='thumb';thumb.textContent='▶';
+  let image=thumbFor(item);if(image){let img=document.createElement('img');img.src=image;img.alt='';img.onerror=()=>img.remove();thumb.appendChild(img)}
+  let body=document.createElement('div');body.className='cardbody';
+  let title=document.createElement('div');title.className='cardtitle';title.textContent=item.title;
+  let meta=document.createElement('div');meta.className='meta';meta.textContent=item.category||'Geral';
+  let actions=document.createElement('div');actions.className='cardactions';
+  let watch=document.createElement('button');watch.textContent='Assistir';watch.onclick=()=>openVideo(item);
+  let fav=document.createElement('button');fav.className='secondary';fav.textContent=item.favorite?'♥':'♡';fav.onclick=()=>{item.favorite=!item.favorite;save();render()};
+  actions.append(watch,fav);body.append(title,meta,actions);card.append(thumb,body);grid.appendChild(card);
+ });
+}
+function openVideo(item){
+ currentUrl=item.url;$('watchTitle').textContent=item.title;let host=$('playerHost');host.innerHTML='';
+ let id=ytId(item.url);
+ if(id){let iframe=document.createElement('iframe');iframe.className='player';iframe.src='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'?autoplay=1';iframe.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';iframe.allowFullscreen=true;host.appendChild(iframe)}
+ else if(/\.(mp4|webm|ogg)(\?.*)?$/i.test(item.url)){let v=document.createElement('video');v.className='player';v.controls=true;v.autoplay=true;v.playsInline=true;v.src=item.url;host.appendChild(v)}
+ else {host.innerHTML='<div class="empty">Este site não permite reprodução incorporada. Use “Abrir origem” para assistir no site original.</div>'}
+ $('watchDialog').showModal();
+}
+$('addBtn').onclick=()=>$('addDialog').showModal();
+$('cancelAdd').onclick=()=>$('addDialog').close();
+$('saveVideo').onclick=()=>{
+ let title=$('title').value.trim(),url=$('url').value.trim();
+ if(!title||!url){alert('Preencha o nome e o link do vídeo.');return}
+ try{let u=new URL(url);if(!['http:','https:'].includes(u.protocol))throw 0}catch(e){alert('Digite um link válido começando com https://');return}
+ items.unshift({id:String(Date.now()),title,url,category:$('category').value,favorite:false});save();$('title').value='';$('url').value='';$('addDialog').close();active='Todos';favoritesOnly=false;render();
+};
+$('search').oninput=render;
+$('favoritesBtn').onclick=()=>{favoritesOnly=!favoritesOnly;active='Todos';render()};
+$('closeWatch').onclick=()=>{$('watchDialog').close();$('playerHost').innerHTML=''};
+$('openOriginal').onclick=()=>{if(currentUrl)window.open(currentUrl,'_blank','noopener')};
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;$('installBtn').hidden=false});
+$('installBtn').onclick=async()=>{if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null}else alert('No Chrome, abra o menu ⋮ e escolha “Adicionar à tela inicial”.')};
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+render();
+</script>
+</body></html>
