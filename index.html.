@@ -3,49 +3,170 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Meu Vídeo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meu Vídeo 3.0</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101010;color:white;font-family:Arial}
-header{background:#181818;padding:18px;font-size:25px;font-weight:bold;color:#ff3030}
+body{margin:0;background:#101010;color:white;font-family:Arial;padding-bottom:75px}
+header{background:#191919;padding:18px;color:#ff3030;font-size:25px;font-weight:bold;position:sticky;top:0}
 main{padding:15px}
-input{width:100%;padding:14px;border:0;border-radius:8px;margin:12px 0;background:#292929;color:white}
-button{background:#ff3030;color:white;border:0;padding:12px;border-radius:8px;font-weight:bold}
-.card{background:#202020;padding:12px;margin:15px 0;border-radius:10px}
-iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:8px}
-h3{margin:10px 0}
+input{width:100%;padding:14px;border:0;border-radius:10px;background:#292929;color:white;margin:8px 0}
+button{background:#ff3030;color:white;border:0;padding:11px 14px;border-radius:9px;font-weight:bold}
+.categories{display:flex;gap:8px;overflow:auto;margin:15px 0}
+.categories button{background:#292929;white-space:nowrap}
+.card{background:#202020;padding:12px;border-radius:12px;margin:15px 0}
+iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:9px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#191919;display:flex;justify-content:space-around;padding:12px 4px}
+nav button{background:transparent;color:white}
+nav button.active{color:#ff3030}
+.hidden{display:none}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+h2{font-size:20px}
 </style>
 </head>
 <body>
 <header>▶ MEU VÍDEO</header>
 <main>
-<h2>Bem-vindo ao Meu Vídeo!</h2>
-<input id="url" placeholder="Cole o link de um vídeo do YouTube">
-<button onclick="adicionar()">Assistir vídeo</button>
+<section id="inicio">
+<h2>O que vamos assistir hoje?</h2>
+<input id="search" placeholder="Pesquisar vídeos...">
+<h3>Categorias</h3>
+<div class="categories">
+<button onclick="categoria('Música')">🎵 Música</button>
+<button onclick="categoria('Jogos')">🎮 Jogos</button>
+<button onclick="categoria('Esportes')">⚽ Esportes</button>
+<button onclick="categoria('Humor')">😂 Humor</button>
+</div>
+<h3>Adicionar vídeo</h3>
+<input id="url" placeholder="Cole o link do YouTube">
+<button onclick="adicionar()">▶ Assistir agora</button>
 <div id="videos"></div>
+</section>
+
+<section id="favoritos" class="hidden">
+<h2>⭐ Meus favoritos</h2>
+<div id="listaFavoritos"></div>
+</section>
+
+<section id="historico" class="hidden">
+<h2>🕒 Histórico</h2>
+<button onclick="limparHistorico()">Limpar histórico</button>
+<div id="listaHistorico"></div>
+</section>
 </main>
+
+<nav>
+<button class="active" onclick="aba('inicio',this)">🏠 Início</button>
+<button onclick="aba('favoritos',this)">⭐ Favoritos</button>
+<button onclick="aba('historico',this)">🕒 Histórico</button>
+</nav>
+
 <script>
+let videos=JSON.parse(localStorage.getItem("mv_videos")||"[]");
+let favoritos=JSON.parse(localStorage.getItem("mv_favoritos")||"[]");
+let historico=JSON.parse(localStorage.getItem("mv_historico")||"[]");
+let filtro="";
+
+function salvar(){
+localStorage.setItem("mv_videos",JSON.stringify(videos));
+localStorage.setItem("mv_favoritos",JSON.stringify(favoritos));
+localStorage.setItem("mv_historico",JSON.stringify(historico));
+}
+
+function extrairID(link){
+try{
+let u=new URL(link),id="";
+if(u.hostname.includes("youtu.be"))id=u.pathname.slice(1);
+else id=u.searchParams.get("v")||"";
+if(!id&&u.pathname.includes("/embed/"))id=u.pathname.split("/embed/")[1];
+if(!/^[a-zA-Z0-9_-]{11}$/.test(id))return "";
+return id;
+}catch(e){return "";}
+}
+
 function adicionar(){
 let link=document.getElementById("url").value.trim();
-let id="";
-try{
-let u=new URL(link);
-if(u.hostname.includes("youtu.be")) id=u.pathname.slice(1);
-else id=u.searchParams.get("v")||"";
-if(!id && u.pathname.includes("/embed/")) id=u.pathname.split("/embed/")[1];
-}catch(e){}
+let id=extrairID(link);
 if(!id){alert("Cole um link válido do YouTube!");return;}
+let v={id,link};
+videos=videos.filter(x=>x.id!==id);
+videos.unshift(v);
+document.getElementById("url").value="";
+salvar();
+mostrar();
+assistir(id);
+}
+
+function assistir(id){
+let v=videos.find(x=>x.id===id)||favoritos.find(x=>x.id===id);
+if(!v)return;
+historico=historico.filter(x=>x.id!==id);
+historico.unshift(v);
+salvar();
+mostrar();
+}
+
+function player(v){
 let card=document.createElement("div");
 card.className="card";
 let frame=document.createElement("iframe");
-frame.src="https://www.youtube.com/embed/"+encodeURIComponent(id);
+frame.src="https://www.youtube.com/embed/"+v.id;
 frame.allowFullscreen=true;
 frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
-card.appendChild(frame);
-document.getElementById("videos").prepend(card);
-document.getElementById("url").value="";
+let nome=document.createElement("p");
+nome.textContent="Vídeo do YouTube";
+let a=document.createElement("div");
+a.className="actions";
+let fav=document.createElement("button");
+fav.textContent=favoritos.some(x=>x.id===v.id)?"★ Remover favorito":"☆ Favoritar";
+fav.onclick=()=>{
+if(favoritos.some(x=>x.id===v.id))favoritos=favoritos.filter(x=>x.id!==v.id);
+else favoritos.unshift(v);
+salvar();mostrar();
+};
+let abrir=document.createElement("button");
+abrir.textContent="▶ Assistir";
+abrir.onclick=()=>assistir(v.id);
+a.append(fav,abrir);
+card.append(frame,nome,a);
+return card;
 }
+
+function render(lista,area){
+area.innerHTML="";
+lista.forEach(v=>area.appendChild(player(v)));
+}
+
+function mostrar(){
+let termo=document.getElementById("search").value.toLowerCase();
+let filtrados=videos.filter(v=>("vídeo do youtube "+v.id).includes(termo));
+render(filtrados,document.getElementById("videos"));
+render(favoritos,document.getElementById("listaFavoritos"));
+render(historico,document.getElementById("listaHistorico"));
+}
+
+function categoria(nome){
+document.getElementById("search").value="";
+alert("Categoria selecionada: "+nome+". Adicione vídeos dessa categoria!");
+}
+
+function limparHistorico(){
+if(confirm("Deseja apagar todo o histórico?")){
+historico=[];salvar();mostrar();
+}
+}
+
+function aba(nome,botao){
+["inicio","favoritos","historico"].forEach(id=>{
+document.getElementById(id).classList.toggle("hidden",id!==nome);
+});
+document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+botao.classList.add("active");
+mostrar();
+}
+
+document.getElementById("search").addEventListener("input",mostrar);
+mostrar();
 </script>
 </body>
 </html>
