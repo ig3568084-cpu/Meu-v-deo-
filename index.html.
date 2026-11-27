@@ -1,0 +1,51 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meu Vídeo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101010;color:white;font-family:Arial}
+header{background:#181818;padding:18px;font-size:25px;font-weight:bold;color:#ff3030}
+main{padding:15px}
+input{width:100%;padding:14px;border:0;border-radius:8px;margin:12px 0;background:#292929;color:white}
+button{background:#ff3030;color:white;border:0;padding:12px;border-radius:8px;font-weight:bold}
+.card{background:#202020;padding:12px;margin:15px 0;border-radius:10px}
+iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:8px}
+h3{margin:10px 0}
+</style>
+</head>
+<body>
+<header>▶ MEU VÍDEO</header>
+<main>
+<h2>Bem-vindo ao Meu Vídeo!</h2>
+<input id="url" placeholder="Cole o link de um vídeo do YouTube">
+<button onclick="adicionar()">Assistir vídeo</button>
+<div id="videos"></div>
+</main>
+<script>
+function adicionar(){
+let link=document.getElementById("url").value.trim();
+let id="";
+try{
+let u=new URL(link);
+if(u.hostname.includes("youtu.be")) id=u.pathname.slice(1);
+else id=u.searchParams.get("v")||"";
+if(!id && u.pathname.includes("/embed/")) id=u.pathname.split("/embed/")[1];
+}catch(e){}
+if(!id){alert("Cole um link válido do YouTube!");return;}
+let card=document.createElement("div");
+card.className="card";
+let frame=document.createElement("iframe");
+frame.src="https://www.youtube.com/embed/"+encodeURIComponent(id);
+frame.allowFullscreen=true;
+frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+card.appendChild(frame);
+document.getElementById("videos").prepend(card);
+document.getElementById("url").value="";
+}
+</script>
+</body>
+</html>
